@@ -6,6 +6,7 @@ import { containerIdToString } from '../types';
 import type { SandboxTask } from '../types';
 import { PlusIcon } from './icons';
 import { SortableSubtask } from './SortableSubtask';
+import { useMemo } from 'react';
 
 interface SubtaskListProps {
   parentId: string;
@@ -32,10 +33,15 @@ export function SubtaskList({ parentId, subtasks, activeId, hoveredContainerId }
   const isHoveredTarget = hoveredContainerId === containerId;
   const isActiveContainer = containsActiveItem || isHoveredTarget;
 
+  const itemIds = useMemo(
+    () => subtasks.map(item => item.id),
+    [subtasks]
+  );
+
   return (
     <SortableContext
       id={containerId}
-      items={subtasks.map((t) => t.id)}
+      items={itemIds}
       strategy={verticalListSortingStrategy}
     >
       <div

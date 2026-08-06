@@ -74,8 +74,10 @@ export default function App() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  const activeTask = activeId ? tasks.find((t) => t.id === activeId) ?? null : null;
-
+  const activeTask = useMemo(
+    () => activeId ? tasks.find((t) => t.id === activeId) ?? null : null,
+    [tasks, activeId]
+  );
   // `commit` controls whether a CROSS-container move actually applies:
   // - dragOver (commit=false): only same-container reordering is applied
   //   live. A same-container move just reindexes items within the one
@@ -117,7 +119,18 @@ export default function App() {
     const sameContainer = activeTaskNow != null && isSameContainer(activeTaskNow, target.container);
 
     if (sameContainer || commit) {
-      setTasks((prev) => moveTask(prev, String(active.id), target.container, target.index));
+      setTasks((prev) => {
+        const next = moveTask(
+          prev,
+          String(active.id),
+          target.container,
+          target.index
+        );
+
+        if (next === prev) return prev;
+
+        return next;
+      });
     }
   }
 
@@ -146,6 +159,11 @@ export default function App() {
     dragStartSnapshot.current = null;
   }
 
+  const itemIds = useMemo(
+    () => rootTasks.map(item => item.id),
+    [rootTasks]
+  );
+
   return (
     <div className="bg-background mx-auto min-h-screen max-w-2xl px-4 py-8">
       <h1 className="mb-1 text-lg font-semibold">Drag &amp; drop sandbox</h1>
@@ -162,7 +180,7 @@ export default function App() {
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
-        <SortableContext items={rootTasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
+        <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
           <div className="flex flex-col gap-3">
             {rootTasks.map((task) => (
               <SortableTask
