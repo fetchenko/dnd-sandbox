@@ -7,12 +7,13 @@ import { TaskCard } from './TaskCard';
 
 interface SortableTaskProps {
   task: SandboxTask;
-  subtasks: SandboxTask[]; // this task's subtasks, already sorted
+  subtasks: SandboxTask[]; // this task's subtasks, already sorted (post search-filter)
+  totalSubtaskCount: number; // unfiltered count, for the "filtered vs empty" empty-state message
   activeId: string | null;
   hoveredContainerId: string | null;
 }
 
-export function SortableTask({ task, subtasks, activeId, hoveredContainerId }: SortableTaskProps) {
+export function SortableTask({ task, subtasks, totalSubtaskCount, activeId, hoveredContainerId }: SortableTaskProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({
       id: task.id,
@@ -36,6 +37,7 @@ export function SortableTask({ task, subtasks, activeId, hoveredContainerId }: S
         <SubtaskList
           parentId={task.id}
           subtasks={subtasks}
+          totalSubtaskCount={totalSubtaskCount}
           activeId={activeId}
           hoveredContainerId={hoveredContainerId}
         />

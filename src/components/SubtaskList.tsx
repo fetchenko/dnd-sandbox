@@ -10,12 +10,19 @@ import { useMemo } from 'react';
 
 interface SubtaskListProps {
   parentId: string;
-  subtasks: SandboxTask[]; // already sorted by position
+  subtasks: SandboxTask[]; // already sorted by position, post search-filter
+  totalSubtaskCount: number; // unfiltered count
   activeId: string | null;
   hoveredContainerId: string | null;
 }
 
-export function SubtaskList({ parentId, subtasks, activeId, hoveredContainerId }: SubtaskListProps) {
+export function SubtaskList({
+  parentId,
+  subtasks,
+  totalSubtaskCount,
+  activeId,
+  hoveredContainerId,
+}: SubtaskListProps) {
   const containerId = containerIdToString({ type: 'subtasks', parentId });
 
   const { setNodeRef } = useDroppable({
@@ -52,7 +59,10 @@ export function SubtaskList({ parentId, subtasks, activeId, hoveredContainerId }
         )}
       >
         {subtasks.length === 0 ? (
-          <EmptyDropZone active={isActiveContainer} />
+          <EmptyDropZone
+            active={isActiveContainer}
+            filtered={totalSubtaskCount > 0}
+          />
         ) : (
           <div className="flex flex-col gap-1.5">
             {subtasks.map((task) => (
@@ -79,7 +89,7 @@ export function SubtaskList({ parentId, subtasks, activeId, hoveredContainerId }
   );
 }
 
-function EmptyDropZone({ active }: { active: boolean }) {
+function EmptyDropZone({ active, filtered }: { active: boolean; filtered: boolean }) {
   return (
     <div
       className={cn(
@@ -89,7 +99,7 @@ function EmptyDropZone({ active }: { active: boolean }) {
           : 'border-border text-muted-foreground/60'
       )}
     >
-      {active ? 'Drop here' : 'No subtasks yet'}
+      {active ? 'Drop here' : filtered ? 'No subtasks match' : 'No subtasks yet'}
     </div>
   );
 }

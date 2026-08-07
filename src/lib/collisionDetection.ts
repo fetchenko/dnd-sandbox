@@ -3,9 +3,10 @@ import {
   pointerWithin,
   rectIntersection,
   type CollisionDetection,
-} from '@dnd-kit/core';
+} from "@dnd-kit/core";
+import type { RefObject } from "react";
 
-import type { DroppableData } from './resolveDrop';
+import type { DroppableData } from "./resolveDrop";
 
 /**
  * Parent cards double as root-level sortable items AND wrap a nested
@@ -16,25 +17,38 @@ import type { DroppableData } from './resolveDrop';
  * containers/items that make sense for what's currently being dragged:
  * a task can only target the root container, a subtask can only target
  * `subtasks:*` containers.
+ *
+ * IMPORTANT: this factory must be called ONCE and its result kept as a
+ * stable function reference for the lifetime of the <DndContext>. dnd-kit
+ * treats a change in the `collisionDetection` prop's identity as a reason
+ * to re-measure droppables. `itemsByContainer` changes on every same-
+ * container live reorder (applyDrop calls setTasks from onDragOver), so if
+ * you rebuild this function from a plain object each render, the prop
+ * identity churns mid-drag → dnd-kit re-measures → that can produce
+ * another dragOver → setTasks again → infinite update loop. Passing a ref
+ * instead lets the returned function always read the LATEST
+ * itemsByContainer without ever changing its own identity.
  */
 export function createCollisionDetection(
-  itemsByContainer: Record<string, string[]>
+  itemsByContainerRef: RefObject<Record<string, string[]>>,
 ): CollisionDetection {
   return (args) => {
-    const activeType = (args.active.data.current as DroppableData | undefined)?.type;
+    const itemsByContainer = itemsByContainerRef.current;
+    const activeType = (args.active.data.current as DroppableData | undefined)
+      ?.type;
 
     const isAllowed = (data: DroppableData | undefined) => {
       if (!data?.type) return false;
-      if (activeType === 'task') {
+      if (activeType === "task") {
         return (
-          (data.type === 'container' && data.kind === 'root') ||
-          data.type === 'task'
+          (data.type === "container" && data.kind === "root") ||
+          data.type === "task"
         );
       }
-      if (activeType === 'subtask') {
+      if (activeType === "subtask") {
         return (
-          (data.type === 'container' && data.kind === 'subtasks') ||
-          data.type === 'subtask'
+          (data.type === "container" && data.kind === "subtasks") ||
+          data.type === "subtask"
         );
       }
       return false;
@@ -50,15 +64,17 @@ export function createCollisionDetection(
         // "append at the end" essentially at random, which is exactly
         // what made the insertion point look unclear/wrong.
         c.id !== args.active.id &&
-        isAllowed(c.data.current as DroppableData | undefined)
+        isAllowed(c.data.current as DroppableData | undefined),
     );
     const scopedArgs = { ...args, droppableContainers: candidates };
 
     const pointerCollisions = pointerWithin(scopedArgs);
     const collisions =
-      pointerCollisions.length > 0 ? pointerCollisions : rectIntersection(scopedArgs);
+      pointerCollisions.length > 0
+        ? pointerCollisions
+        : rectIntersection(scopedArgs);
 
-    let overId = getFirstCollision(collisions, 'id');
+    let overId = getFirstCollision(collisions, "id");
     if (overId == null) return [];
 
     // Landed on a container id directly (empty list, or the
@@ -78,7 +94,11 @@ export function createCollisionDetection(
     // the raw pointer Y directly against each candidate's rect sidesteps
     // that mismatch entirely.
     const containerItems = itemsByContainer[String(overId)];
-    if (containerItems && containerItems.length > 0 && args.pointerCoordinates) {
+    if (
+      containerItems &&
+      containerItems.length > 0 &&
+      args.pointerCoordinates
+    ) {
       const pointerY = args.pointerCoordinates.y;
       let closestId: string | null = null;
       let minDistance = Infinity;

@@ -22,6 +22,7 @@ import { resolveDropTarget } from './lib/resolveDrop';
 import { initialTasks } from './mockData';
 import type { SandboxTask } from './types';
 import { containerIdToString } from './types';
+import { getVisibleTaskIds } from './lib/search';
 
 // Hoisted to module scope so these are stable references across renders —
 // several dnd-kit internals key effects on these props' identity, and an
@@ -33,6 +34,7 @@ const DROP_ANIMATION = { duration: 150, easing: 'ease-out' };
 export default function App() {
   const [tasks, setTasks] = useState<SandboxTask[]>(initialTasks);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   // Which container the pointer currently resolves to — used only for the
   // "you're about to drop into THIS parent" ring highlight. Deliberately
   // separate from `tasks`: updating it never touches the task list, so it
@@ -44,11 +46,43 @@ export default function App() {
   // the live same-container preview cleanly instead of leaving it applied.
   const dragStartSnapshot = useRef<SandboxTask[] | null>(null);
 
-  const rootTasks = useMemo(() => getSiblings(tasks, { type: 'root' }), [tasks]);
+  // `tasks` (below) stays the FULL, unfiltered list — positions and
+  // ordering are always computed relative to real siblings, filtered or
+  // not, so nothing jumps when the search is cleared. `visibleTaskIds` is
+  // the only thing search touches: it controls what gets RENDERED (and
+  // therefore what ends up in SortableContext `items` / itemsByContainer,
+  // which must always match what's actually mounted). A task is visible
+  // if its own title matches, or any descendant's does, so a matching
+  // subtask keeps its parent in view.
+  //
+  // The search input is disabled while dragging (see below), so
+  // `searchQuery` can't change mid-drag and unmount the item being
+  // dragged out from under the pointer — the exact "reparenting mid-drag"
+  // pattern that caused earlier crashes.
+  const visibleTaskIds = useMemo(
+    () => getVisibleTaskIds(tasks, searchQuery),
+    [tasks, searchQuery]
+  );
+
+  const rootTasks = useMemo(
+    () => getSiblings(tasks, { type: 'root' }).filter((t) => visibleTaskIds.has(t.id)),
+    [tasks, visibleTaskIds]
+  );
   const subtasksByParent = useMemo(() => {
     const map: Record<string, SandboxTask[]> = {};
     for (const t of rootTasks) {
-      map[t.id] = getSiblings(tasks, { type: 'subtasks', parentId: t.id });
+      map[t.id] = getSiblings(tasks, { type: 'subtasks', parentId: t.id }).filter((s) =>
+        visibleTaskIds.has(s.id)
+      );
+    }
+    return map;
+  }, [tasks, rootTasks, visibleTaskIds]);
+  // Unfiltered counts, purely so SubtaskList can tell "genuinely no
+  // subtasks" apart from "subtasks exist but search filtered them out."
+  const totalSubtaskCountByParent = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const t of rootTasks) {
+      map[t.id] = getSiblings(tasks, { type: 'subtasks', parentId: t.id }).length;
     }
     return map;
   }, [tasks, rootTasks]);
@@ -64,9 +98,17 @@ export default function App() {
     return map;
   }, [rootTasks, subtasksByParent]);
 
+  // Kept in a ref, not state/memo: the collision-detection function itself
+  // must stay referentially stable for the whole drag (see the comment in
+  // collisionDetection.ts). We still want it reading up-to-date data, so we
+  // mutate the ref's `.current` on every render and let the function read
+  // through it at call time instead of closing over a fresh object.
+  const itemsByContainerRef = useRef(itemsByContainer);
+  itemsByContainerRef.current = itemsByContainer;
+
   const collisionDetection = useMemo(
-    () => createCollisionDetection(itemsByContainer),
-    [itemsByContainer]
+    () => createCollisionDetection(itemsByContainerRef),
+    []
   );
 
   const sensors = useSensors(
@@ -167,10 +209,21 @@ export default function App() {
   return (
     <div className="bg-background mx-auto min-h-screen max-w-2xl px-4 py-8">
       <h1 className="mb-1 text-lg font-semibold">Drag &amp; drop sandbox</h1>
-      <p className="text-muted-foreground mb-6 text-sm">
+      <p className="text-muted-foreground mb-4 text-sm">
         Reorder tasks, reorder subtasks, and drag subtasks between different
         parent tasks.
       </p>
+
+      <input
+        type="text"
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        placeholder="Search tasks..."
+        // Disabled mid-drag so the visible set can't change (and unmount
+        // the item being dragged) while a drag is in progress.
+        disabled={activeId != null}
+        className="border-border bg-background mb-6 w-full rounded-md border px-3 py-2 text-sm disabled:opacity-60"
+      />
 
       <DndContext
         sensors={sensors}
@@ -182,15 +235,22 @@ export default function App() {
       >
         <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
           <div className="flex flex-col gap-3">
-            {rootTasks.map((task) => (
-              <SortableTask
-                key={task.id}
-                task={task}
-                subtasks={subtasksByParent[task.id]}
-                activeId={activeId}
-                hoveredContainerId={hoveredContainerId}
-              />
-            ))}
+            {rootTasks.length === 0 ? (
+              <p className="text-muted-foreground py-6 text-center text-sm">
+                {searchQuery.trim() ? `No tasks match "${searchQuery}".` : 'No tasks yet.'}
+              </p>
+            ) : (
+              rootTasks.map((task) => (
+                <SortableTask
+                  key={task.id}
+                  task={task}
+                  subtasks={subtasksByParent[task.id]}
+                  totalSubtaskCount={totalSubtaskCountByParent[task.id]}
+                  activeId={activeId}
+                  hoveredContainerId={hoveredContainerId}
+                />
+              ))
+            )}
           </div>
         </SortableContext>
 
