@@ -30,3 +30,17 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+### Functionality (Requirements)
+
+- Reordering tasks
+- Correct reordering tasks on filtered list
+- Subtasks should be disabled when reordering tasks
+- Allow cross parent subtasks dragging
+- Tasks should not be affected when dragging subtasks
+- Disable overlay when dragging an item
+- Show amount of subtasks when dragging a task
+- Display for tasks area where it will be moved
+- Display for subtask area where it will be moved
+- Display for crossparent subtasks where will be moved subtask
+- Display and highlight empty drop zone, one when a subtask start dragging

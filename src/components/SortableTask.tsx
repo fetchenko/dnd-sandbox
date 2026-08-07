@@ -4,6 +4,8 @@ import { CSS } from '@dnd-kit/utilities';
 import type { SandboxTask } from '../types';
 import { SubtaskList } from './SubtaskList';
 import { TaskCard } from './TaskCard';
+import { DropIndicator } from './DropIndicator';
+import type { DropIndicatorPosition } from '../App';
 
 interface SortableTaskProps {
   task: SandboxTask;
@@ -11,9 +13,10 @@ interface SortableTaskProps {
   totalSubtaskCount: number; // unfiltered count, for the "filtered vs empty" empty-state message
   activeId: string | null;
   hoveredContainerId: string | null;
+  dropIndicator: DropIndicatorPosition;
 }
 
-export function SortableTask({ task, subtasks, totalSubtaskCount, activeId, hoveredContainerId }: SortableTaskProps) {
+export function SortableTask({ dropIndicator, task, subtasks, totalSubtaskCount, activeId, hoveredContainerId }: SortableTaskProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({
       id: task.id,
@@ -40,6 +43,7 @@ export function SortableTask({ task, subtasks, totalSubtaskCount, activeId, hove
           totalSubtaskCount={totalSubtaskCount}
           activeId={activeId}
           hoveredContainerId={hoveredContainerId}
+          dropIndicator={dropIndicator}
         />
       )}
     </TaskCard>

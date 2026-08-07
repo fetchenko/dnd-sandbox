@@ -16,7 +16,7 @@ import { useMemo, useRef, useState } from 'react';
 import { DragOverlayCard } from './components/DragOverlayCard';
 import { SortableTask } from './components/SortableTask';
 import { createCollisionDetection } from './lib/collisionDetection';
-import { getSiblings, isSameContainer, moveTask } from './lib/position';
+import { calculateDropIndex, getSiblings, isSameContainer, moveTask } from './lib/position';
 import type { DroppableData } from './lib/resolveDrop';
 import { resolveDropTarget } from './lib/resolveDrop';
 import { initialTasks } from './mockData';
@@ -30,6 +30,11 @@ import { getVisibleTaskIds } from './lib/search';
 // every render.
 const POINTER_ACTIVATION_CONSTRAINT = { distance: 6 };
 const DROP_ANIMATION = { duration: 150, easing: 'ease-out' };
+
+export type DropIndicatorPosition = {
+  containerId: string;
+  index: number;
+} | null;
 
 export default function App() {
   const [tasks, setTasks] = useState<SandboxTask[]>(initialTasks);
@@ -86,6 +91,9 @@ export default function App() {
     }
     return map;
   }, [tasks, rootTasks]);
+
+  const [dropIndicator, setDropIndicator] =
+    useState<DropIndicatorPosition>(null);
 
   const itemsByContainer = useMemo(() => {
     const map: Record<string, string[]> = {
@@ -182,6 +190,41 @@ export default function App() {
   }
 
   function handleDragOver(event: DragOverEvent) {
+    const { active, over } = event;
+
+    if (!over) {
+      setDropIndicator(null);
+      applyDrop(event, false);
+      return;
+    }
+
+    const overId = String(over.id);
+
+    const overData =
+      over.data.current as DroppableData | undefined;
+
+    const containerId =
+      overData?.kind === 'subtasks'
+        ? String(over.id)
+        : null;
+
+
+    if (containerId) {
+      const items =
+        itemsByContainer[containerId] ?? [];
+
+      const index = calculateDropIndex(
+        items,
+        overId,
+        event
+      );
+
+      setDropIndicator({
+        containerId,
+        index,
+      });
+    }
+
     applyDrop(event, false);
   }
 
@@ -248,6 +291,7 @@ export default function App() {
                   totalSubtaskCount={totalSubtaskCountByParent[task.id]}
                   activeId={activeId}
                   hoveredContainerId={hoveredContainerId}
+                  dropIndicator={dropIndicator}
                 />
               ))
             )}
@@ -255,7 +299,10 @@ export default function App() {
         </SortableContext>
 
         <DragOverlay dropAnimation={DROP_ANIMATION}>
-          {activeTask ? <DragOverlayCard task={activeTask} /> : null}
+          {activeTask ?
+            <DragOverlayCard task={activeTask} />
+            : null
+          }
         </DragOverlay>
       </DndContext>
     </div>
