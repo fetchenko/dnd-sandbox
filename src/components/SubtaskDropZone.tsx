@@ -2,9 +2,11 @@ import { useDroppable } from "@dnd-kit/core";
 
 export function SubtaskDropZone({
   id,
+  parentId,
   children,
 }: {
   id: string;
+  parentId: string;
   children: React.ReactNode;
 }) {
   const { setNodeRef } = useDroppable({
@@ -12,6 +14,7 @@ export function SubtaskDropZone({
     data: {
       type: 'container',
       kind: 'subtasks',
+      parentId
     },
   });
 

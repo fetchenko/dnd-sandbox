@@ -44,3 +44,10 @@ See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rule
 - Display for subtask area where it will be moved
 - Display for crossparent subtasks where will be moved subtask
 - Display and highlight empty drop zone, one when a subtask start dragging
+
+### Code requirements
+
+- Simple and scallable implementation
+- Used as MVP to relly on in a bigger project
+- Clean and scalable code architecture
+- 100% test coverage

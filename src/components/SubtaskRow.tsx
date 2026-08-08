@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 
 import { cn } from '../lib/cn';
 import { GripIcon } from './icons';
+import { SUBTASK_PLACEHOLDER_CLASS } from './SubtaskPlaceholder';
 
 interface SubtaskRowProps {
   title: string;
@@ -10,10 +11,11 @@ interface SubtaskRowProps {
   isOverlay?: boolean;
   dragHandleProps?: Record<string, unknown>;
   style?: React.CSSProperties;
+  id: string;
 }
 
 export const SubtaskRow = forwardRef<HTMLDivElement, SubtaskRowProps>(
-  ({ title, notes, isDragging, isOverlay, dragHandleProps, style }, ref) => {
+  ({ id, title, notes, isDragging, isOverlay, dragHandleProps, style }, ref) => {
     // While this row is the one being dragged, it's still live-moved into
     // whichever list (and index) is currently the resolved drop target —
     // see App.tsx's applyDrop. So THIS row's position already IS the
@@ -26,7 +28,7 @@ export const SubtaskRow = forwardRef<HTMLDivElement, SubtaskRowProps>(
         <div
           ref={ref}
           style={style}
-          className="h-10 rounded-lg border-2 border-dashed border-primary/40 bg-primary/5"
+          className={SUBTASK_PLACEHOLDER_CLASS}
         />
       );
     }
@@ -54,7 +56,7 @@ export const SubtaskRow = forwardRef<HTMLDivElement, SubtaskRowProps>(
           <GripIcon />
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm leading-snug">{title}</p>
+          <p className="truncate text-sm leading-snug">{`${id}  `}{title}</p>
           {notes && (
             <p className="text-muted-foreground mt-1 text-xs leading-snug">
               {notes}

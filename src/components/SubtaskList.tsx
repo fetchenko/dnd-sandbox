@@ -1,4 +1,3 @@
-import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 
 import { cn } from '../lib/cn';
@@ -30,11 +29,6 @@ export function SubtaskList({
 }: SubtaskListProps) {
   const containerId = containerIdToString({ type: 'subtasks', parentId });
 
-  const { setNodeRef } = useDroppable({
-    id: containerId,
-    data: { type: 'container', kind: 'subtasks', parentId },
-  });
-
   // Two distinct reasons this container might light up, both worth
   // showing: it currently holds the active item (same-container reorders
   // live-move, so this is reliable for that case), OR the pointer is
@@ -51,57 +45,49 @@ export function SubtaskList({
   );
 
   return (
-    <SubtaskDropZone id={containerId}>
+    <SubtaskDropZone id={containerId} parentId={parentId}>
       <SortableContext
         id={containerId}
         items={itemIds}
         strategy={verticalListSortingStrategy}
       >
-        <div
-          ref={setNodeRef}
-          className={cn(
-            'mx-4 mb-3 rounded-lg border border-transparent p-1 transition-colors',
-            isActiveContainer && 'border-primary/40 bg-primary/5'
-          )}
-        >
-          {subtasks.length === 0 ? (
-            <EmptyDropZone
-              active={isActiveContainer}
-              filtered={totalSubtaskCount > 0}
-            />
-          ) : (
-            <div className="flex flex-col gap-1.5">
-              {subtasks.map((task, index) => (
-                <Fragment key={task.id}>
-                  {dropIndicator?.containerId === containerId &&
-                    dropIndicator.index === index && (
-                      <DropIndicator />
-                    )}
+        {subtasks.length === 0 ? (
+          <EmptyDropZone
+            active={isActiveContainer}
+            filtered={totalSubtaskCount > 0}
+          />
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            {subtasks.map((task, index) => (
+              <Fragment key={task.id}>
+                {dropIndicator?.containerId === containerId &&
+                  dropIndicator.index === index && (
+                    <DropIndicator height={dropIndicator.height} />
+                  )}
 
-                  <SortableSubtask key={task.id} task={task} parentId={parentId} />
-                </Fragment>
-              ))}
-              {dropIndicator?.containerId === containerId &&
-                dropIndicator.index === subtasks.length && (
-                  <DropIndicator />
-                )}
-            </div>
-          )}
+                <SortableSubtask key={task.id} task={task} parentId={parentId} />
+              </Fragment>
+            ))}
+            {dropIndicator?.containerId === containerId &&
+              dropIndicator.index === subtasks.length && (
+                <DropIndicator height={dropIndicator.height} />
+              )}
+          </div>
+        )}
 
-          {/* Footer buffer zone — mock "add subtask" affordance, deliberately
+        {/* Footer buffer zone — mock "add subtask" affordance, deliberately
             rendered INSIDE the same droppable region as the list above it.
             Hovering here has no dedicated item to be "closest to" below the
             last subtask, so collision detection resolves to this container
             and falls back to "insert at the end". */}
-          <button
-            type="button"
-            disabled
-            className="text-muted-foreground/70 mt-1.5 flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs disabled:cursor-default"
-          >
-            <PlusIcon />
-            Add subtask
-          </button>
-        </div>
+        <button
+          type="button"
+          disabled
+          className="text-muted-foreground/70 mt-1.5 flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs disabled:cursor-default"
+        >
+          <PlusIcon />
+          Add subtask
+        </button>
       </SortableContext>
     </SubtaskDropZone>
   );

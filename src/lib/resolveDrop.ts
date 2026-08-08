@@ -1,10 +1,11 @@
-import type { ContainerId, SandboxTask } from '../types';
-import { getSiblings } from './position';
+import type { ContainerId, SandboxTask } from "../types";
+import { getSiblings } from "./position";
 
 export interface DroppableData {
-  type?: 'container' | 'task' | 'subtask';
-  kind?: 'root' | 'subtasks';
+  type?: "container" | "task" | "subtask";
+  kind?: "root" | "subtasks";
   parentId?: string;
+  sortable?: any;
 }
 
 export interface DropTarget {
@@ -21,24 +22,26 @@ export function resolveDropTarget(
   activeId: string,
   overId: string,
   overData: DroppableData | undefined,
-  tasks: SandboxTask[]
+  tasks: SandboxTask[],
 ): DropTarget | null {
   if (!overData?.type) return null;
 
   let container: ContainerId;
-  if (overData.type === 'container') {
+  if (overData.type === "container") {
     container =
-      overData.kind === 'root'
-        ? { type: 'root' }
-        : { type: 'subtasks', parentId: overData.parentId! };
-  } else if (overData.type === 'task') {
-    container = { type: 'root' };
+      overData.kind === "root"
+        ? { type: "root" }
+        : { type: "subtasks", parentId: overData.parentId! };
+  } else if (overData.type === "task") {
+    container = { type: "root" };
   } else {
     // overData.type === 'subtask'
-    container = { type: 'subtasks', parentId: overData.parentId! };
+    container = { type: "subtasks", parentId: overData.parentId! };
   }
 
-  const siblings = getSiblings(tasks, container).filter((t) => t.id !== activeId);
+  const siblings = getSiblings(tasks, container).filter(
+    (t) => t.id !== activeId,
+  );
   const index = siblings.findIndex((t) => t.id === overId);
 
   return { container, index: index === -1 ? siblings.length : index };

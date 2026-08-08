@@ -12,6 +12,7 @@ interface TaskCardProps {
   children?: ReactNode;
   style?: React.CSSProperties;
   className?: string;
+  id?: string;
 }
 
 /**
@@ -23,7 +24,7 @@ interface TaskCardProps {
  */
 export const TaskCard = forwardRef<HTMLDivElement, TaskCardProps>(
   (
-    { title, notes, isDragging, isOverlay, dragHandleProps, children, style, className },
+    { id, title, notes, isDragging, isOverlay, dragHandleProps, children, style, className },
     ref
   ) => {
     // Collapses to a compact placeholder slot while being dragged — same
@@ -62,7 +63,7 @@ export const TaskCard = forwardRef<HTMLDivElement, TaskCardProps>(
             <GripIcon />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-medium leading-snug">{title}</p>
+            <p className="truncate font-medium leading-snug">{`${id} `}{title}</p>
             {notes && (
               <p className="text-muted-foreground mt-1 text-sm leading-snug">
                 {notes}

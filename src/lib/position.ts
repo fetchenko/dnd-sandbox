@@ -96,11 +96,12 @@ export function moveTask(
     return tasks; // no-op
   }
 
-  return tasks.map((t) =>
+  const mappedTasks = tasks.map((t) =>
     t.id === taskId
       ? { ...t, parentId: targetParentId, position: newPosition }
       : t,
   );
+  return [...mappedTasks];
 }
 
 /** True if `maybeAncestorId` is `taskId` or one of its ancestors. Guards against cycles. */

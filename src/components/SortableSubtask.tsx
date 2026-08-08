@@ -13,11 +13,12 @@ export function SortableSubtask({ task, parentId }: SortableSubtaskProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({
       id: task.id,
-      data: { type: 'subtask', parentId },
+      data: { type: 'subtask', kind: 'subtask', parentId },
     });
 
   return (
     <SubtaskRow
+      id={task.id}
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       title={task.title}

@@ -34,6 +34,7 @@ const DROP_ANIMATION = { duration: 150, easing: 'ease-out' };
 export type DropIndicatorPosition = {
   containerId: string;
   index: number;
+  height: number;
 } | null;
 
 export default function App() {
@@ -168,7 +169,7 @@ export default function App() {
     const activeTaskNow = tasks.find((t) => t.id === active.id);
     const sameContainer = activeTaskNow != null && isSameContainer(activeTaskNow, target.container);
 
-    if (sameContainer || commit) {
+    if (commit) {
       setTasks((prev) => {
         const next = moveTask(
           prev,
@@ -203,11 +204,20 @@ export default function App() {
     const overData =
       over.data.current as DroppableData | undefined;
 
-    const containerId =
-      overData?.kind === 'subtasks'
-        ? String(over.id)
-        : null;
+    let containerId: string | null = null;
 
+    if (overData?.kind === 'subtasks') {
+      // Hovering the container itself (empty space / list background)
+      containerId = overId;
+    } else if (overData?.type === 'subtask') {
+      // Hovering a sortable item — derive its container, don't use over.id
+      containerId =
+        overData.sortable?.containerId ??
+        containerIdToString({ type: 'subtasks', parentId: overData.parentId ?? '' });
+    }
+
+    const activeRect = event.active.rect.current.translated ?? event.active.rect.current.initial;
+    const height = activeRect?.height ?? 40;
 
     if (containerId) {
       const items =
@@ -219,9 +229,14 @@ export default function App() {
         event
       );
 
+      if (dropIndicator?.containerId === containerId && dropIndicator.index === index) {
+        return;
+      }
+
       setDropIndicator({
         containerId,
         index,
+        height,
       });
     }
 
@@ -231,6 +246,8 @@ export default function App() {
   function handleDragEnd(event: DragEndEvent) {
     applyDrop(event, true);
     resetDragState();
+
+    setDropIndicator(null)
   }
 
   function handleDragCancel(_event: DragCancelEvent) {

@@ -1,12 +1,5 @@
-export function DropIndicator() {
-  return (
-    <div
-      className="
-        h-1
-        rounded
-        bg-primary
-        transition-all
-      "
-    />
-  );
+import { SubtaskPlaceholder } from "./SubtaskPlaceholder";
+
+export function DropIndicator({ height }: { height: number }) {
+  return <SubtaskPlaceholder height={height} />
 }

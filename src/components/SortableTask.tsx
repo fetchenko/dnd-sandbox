@@ -25,6 +25,7 @@ export function SortableTask({ dropIndicator, task, subtasks, totalSubtaskCount,
 
   return (
     <TaskCard
+      id={task.id}
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       title={task.title}

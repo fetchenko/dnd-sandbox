@@ -22,7 +22,7 @@ export function DragOverlayCard({ task }: DragOverlayCardProps) {
 
   return (
     <div className="w-[380px]">
-      <SubtaskRow title={task.title} notes={task.notes} isOverlay />
+      <SubtaskRow id={task.id} title={task.title} notes={task.notes} isOverlay />
     </div>
   );
 }
